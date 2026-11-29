@@ -99,12 +99,12 @@ function evalSingle(s: string, env: ExprEnv): ExprValue | ExprError {
     return rels(env.relationships.filter((r) => hasAll(r.tags, want) === eq));
   }
   m = /^relationship\.properties\[([^\]]+)\]\s*==(.*)$/.exec(s);
-  if (m) return rels(env.relationships.filter((r) => r.properties[m[1]!.trim()] === m[2]!.trim()));
+  if (m) return rels(env.relationships.filter((r) => r.properties[m![1]!.trim()] === m![2]!.trim()));
   m = /^relationship\.(source|destination)\s*==(.*)$/.exec(s);
   if (m) {
     const el = elementRef(m[2]!.trim(), env);
     if (!el) return { error: `'${m[2]!.trim()}' is not an element.` };
-    return rels(env.relationships.filter((r) => (m[1] === "source" ? r.sourceId : r.destinationId) === el.id));
+    return rels(env.relationships.filter((r) => (m![1] === "source" ? r.sourceId : r.destinationId) === el.id));
   }
   m = /^relationship\s*==(.*)$/.exec(s);
   if (m) return evalRelationshipPair(m[1]!.trim(), env);
@@ -131,12 +131,12 @@ function evalSingle(s: string, env: ExprEnv): ExprValue | ExprError {
   m = /^element\.technology\s*(==|!=)(.*)$/.exec(s);
   if (m) {
     const eq = m[1] === "==";
-    return els(env.elements.filter((e) => (e.technology === m[2]!.trim()) === eq));
+    return els(env.elements.filter((e) => (e.technology === m![2]!.trim()) === eq));
   }
   m = /^element\.properties\[([^\]]+)\]\s*==(.*)$/.exec(s);
-  if (m) return els(env.elements.filter((e) => e.properties[m[1]!.trim()] === m[2]!.trim()));
+  if (m) return els(env.elements.filter((e) => e.properties[m![1]!.trim()] === m![2]!.trim()));
   m = /^element\.group\s*==(.*)$/.exec(s);
-  if (m) return els(env.elements.filter((e) => e.group === m[1]!.trim()));
+  if (m) return els(env.elements.filter((e) => e.group === m![1]!.trim()));
   m = /^element\s*==(.*)$/.exec(s);
   if (m) return evalCoupling(m[1]!.trim(), env);
 
