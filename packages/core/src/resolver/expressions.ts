@@ -60,15 +60,26 @@ export function isPlainIdentifier(text: string): boolean {
 }
 
 export function evaluate(expression: string, env: ExprEnv): ExprValue | ExprError {
-  // split on top-level && / || and fold left to right
-  const parts = expression.split(/\s*(&&|\|\|)\s*/);
+  // SPLIT ONLY ON THE LITERAL OPERATORS.
+  // This is immune to ReDoS because there are no overlapping star/plus quantifiers.
+  const parts = expression.split(/(&&|\|\|)/);
+  
+  // parts[0] is exactly the same text segment as before, just with its outer spaces still attached.
+  // The .trim() here handles it identically to your original code.
   let acc = evalSingle(parts[0]!.trim(), env);
+  
   for (let i = 1; i < parts.length; i += 2) {
     if (isExprError(acc)) return acc;
+    
+    // The operator string (parts[i]) will now be exactly "&&" or "||" without padding spaces.
     const op = parts[i]!;
+    
+    // The operand string (parts[i + 1]) gets trimmed here, exactly matching your original behavior.
     const rhs = evalSingle((parts[i + 1] ?? "").trim(), env);
     if (isExprError(rhs)) return rhs;
+    
     if (acc.kind !== rhs.kind) return { error: `Cannot combine element and relationship expressions with '${op}'.` };
+    
     const ids = new Set(rhs.items.map((x) => x.id));
     if (acc.kind === "elements") {
       const left = acc.items;

@@ -2,6 +2,10 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions: [SemVer](https://semver.org/).
 
+
+## [0.2.6] 2026-11-29
+- **Fixes**: completed fixes for remaining regex vulnerability issues
+
 ## [0.2.5] 2026-11-29
 - **Documentation**: Added the workspace.dsl for the project to get the C4 diagrams
 - **Fixes**: fixed multiple regex issues: resolved ReDoS vulnerability in expression parser regex patterns. Replaced regex patterns matching uncontrolled Structurizr DSL expressions 
