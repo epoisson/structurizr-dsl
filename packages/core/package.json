@@ -1,13 +1,19 @@
 {
   "name": "@structurizr-dsl/core",
-  "private": true,
+  "version": "0.2.5",
   "type": "module",
-  "main": "src/index.ts",
+  "main": "./dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc -p tsconfig.json",
     "gen:inventory": "node scripts/gen-inventory.ts",
-    "example": "node examples/usage.ts"
-  },
-  "version": "0.2.4"
+    "example": "node examples/usage.ts",
+    "build": "node scripts/build.mjs"
+  }
 }

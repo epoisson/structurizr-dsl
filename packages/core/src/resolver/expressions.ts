@@ -3,7 +3,7 @@ import type { Ref } from "./state.ts";
 import { parseTags } from "./state.ts";
 
 /**
- * Evaluates the Structurizr DSL expression language (https://docs.structurizr.com/dsl/expressions)
+ * Evaluates the Structurizr DSL expression language (https://structurizr.com)
  * against a set of elements and relationships.
  *
  * Elements:       ->X   X->   ->X->   element.type==T   element.parent==id   element.tag==a,b
@@ -92,52 +92,52 @@ function evalSingle(s: string, env: ExprEnv): ExprValue | ExprError {
   if (s === "") return { error: "Empty expression." };
 
   // ---- relationship.* --------------------------------------------------------
-  let m = /^relationship\.tag\s*(==|!=)\s*(.+)$/.exec(s);
+  let m = /^relationship\.tag\s*(==|!=)(.*)$/.exec(s);
   if (m) {
-    const want = parseTags(m[2]!);
+    const want = parseTags(m[2]!.trim());
     const eq = m[1] === "==";
     return rels(env.relationships.filter((r) => hasAll(r.tags, want) === eq));
   }
-  m = /^relationship\.properties\[([^\]]+)\]\s*==\s*(.+)$/.exec(s);
-  if (m) return rels(env.relationships.filter((r) => r.properties[m![1]!.trim()] === m![2]!.trim()));
-  m = /^relationship\.(source|destination)\s*==\s*(.+)$/.exec(s);
+  m = /^relationship\.properties\[([^\]]+)\]\s*==(.*)$/.exec(s);
+  if (m) return rels(env.relationships.filter((r) => r.properties[m[1]!.trim()] === m[2]!.trim()));
+  m = /^relationship\.(source|destination)\s*==(.*)$/.exec(s);
   if (m) {
     const el = elementRef(m[2]!.trim(), env);
     if (!el) return { error: `'${m[2]!.trim()}' is not an element.` };
-    return rels(env.relationships.filter((r) => (m![1] === "source" ? r.sourceId : r.destinationId) === el.id));
+    return rels(env.relationships.filter((r) => (m[1] === "source" ? r.sourceId : r.destinationId) === el.id));
   }
-  m = /^relationship\s*==\s*(.+)$/.exec(s);
+  m = /^relationship\s*==(.*)$/.exec(s);
   if (m) return evalRelationshipPair(m[1]!.trim(), env);
 
   // ---- element.* -----------------------------------------------------------------
-  m = /^element\.type\s*==\s*(.+)$/.exec(s);
+  m = /^element\.type\s*==(.*)$/.exec(s);
   if (m) {
     const t = TYPE_NAMES[m[1]!.trim().toLowerCase()];
     if (!t) return { error: `Unknown element type '${m[1]!.trim()}'.` };
     return els(env.elements.filter((e) => e.type === t));
   }
-  m = /^element\.parent\s*==\s*(.+)$/.exec(s);
+  m = /^element\.parent\s*==(.*)$/.exec(s);
   if (m) {
     const parent = elementRef(m[1]!.trim(), env);
     if (!parent) return { error: `'${m[1]!.trim()}' is not an element.` };
     return els(env.elements.filter((e) => e.parentId === parent.id));
   }
-  m = /^element\.tag\s*(==|!=)\s*(.+)$/.exec(s);
+  m = /^element\.tag\s*(==|!=)(.*)$/.exec(s);
   if (m) {
-    const want = parseTags(m[2]!);
+    const want = parseTags(m[2]!.trim());
     const eq = m[1] === "==";
     return els(env.elements.filter((e) => hasAll(e.tags, want) === eq));
   }
-  m = /^element\.technology\s*(==|!=)\s*(.+)$/.exec(s);
+  m = /^element\.technology\s*(==|!=)(.*)$/.exec(s);
   if (m) {
     const eq = m[1] === "==";
-    return els(env.elements.filter((e) => (e.technology === m![2]!.trim()) === eq));
+    return els(env.elements.filter((e) => (e.technology === m[2]!.trim()) === eq));
   }
-  m = /^element\.properties\[([^\]]+)\]\s*==\s*(.+)$/.exec(s);
-  if (m) return els(env.elements.filter((e) => e.properties[m![1]!.trim()] === m![2]!.trim()));
-  m = /^element\.group\s*==\s*(.+)$/.exec(s);
-  if (m) return els(env.elements.filter((e) => e.group === m![1]!.trim()));
-  m = /^element\s*==\s*(.+)$/.exec(s);
+  m = /^element\.properties\[([^\]]+)\]\s*==(.*)$/.exec(s);
+  if (m) return els(env.elements.filter((e) => e.properties[m[1]!.trim()] === m[2]!.trim()));
+  m = /^element\.group\s*==(.*)$/.exec(s);
+  if (m) return els(env.elements.filter((e) => e.group === m[1]!.trim()));
+  m = /^element\s*==(.*)$/.exec(s);
   if (m) return evalCoupling(m[1]!.trim(), env);
 
   // ---- id -> id, * -> *, id -> *, * -> id (relationships) --------------------------
@@ -152,7 +152,7 @@ function evalSingle(s: string, env: ExprEnv): ExprValue | ExprError {
     if (!ref) return { error: `Unknown identifier '${s}'.` };
     if (ref.kind === "element") {
       const e = env.elementById(ref.id);
-      return els(e ? [e] : []); // a missing element means its definition was rejected and already reported
+      return els(e ? [e] : []);
     }
     if (ref.kind === "relationship") return rels(env.relationships.filter((r) => r.id === ref.id));
     if (ref.kind === "group") return els(env.elements.filter((e) => e.group === ref.name || e.group?.startsWith(ref.name + "/")));
@@ -191,34 +191,37 @@ function evalRelationshipPair(text: string, env: ExprEnv): ExprValue | ExprError
 /** `->X`, `X->`, `->X->` where X is an identifier or a nested element expression. */
 function evalCoupling(text: string, env: ExprEnv): ExprValue | ExprError {
   const afferent = text.startsWith("->");
-  const efferent = text.endsWith("->") && text.length > (afferent ? 2 : 0);
+  const efferent = text.endsWith("->");
+  
+  // Safely extract the inner expression string without backtracks
   let inner = text;
   if (afferent) inner = inner.slice(2);
   if (efferent) inner = inner.slice(0, -2);
   inner = inner.trim();
-  if (!afferent && !efferent) {
-    // `element==<identifier>`: just that element (or group)
-    return evalSingle(inner, env);
-  }
 
+  // Evaluate the underlying element/expression inside the arrows
   const base = evalSingle(inner, env);
   if (isExprError(base)) return base;
-  if (base.kind !== "elements") return { error: `'${inner}' does not select elements.` };
-
-  const ids = new Set(base.items.map((e) => e.id));
-  const out = [...base.items];
-  const add = (id: string): void => {
-    if (ids.has(id)) return;
-    const e = env.elementById(id);
-    if (e) {
-      ids.add(id);
-      out.push(e);
-    }
-  };
-  const baseIds = new Set(base.items.map((e) => e.id));
-  for (const r of env.relationships) {
-    if (afferent && baseIds.has(r.destinationId)) add(r.sourceId);
-    if (efferent && baseIds.has(r.sourceId)) add(r.destinationId);
+  if (base.kind !== "elements") {
+    return { error: "Coupling operators can only be applied to elements." };
   }
-  return els(out);
+
+  const baseIds = new Set(base.items.map((e) => e.id));
+  const matchedElements = new Set<Element>(base.items);
+
+  for (const r of env.relationships) {
+    const srcHas = baseIds.has(r.sourceId);
+    const dstHas = baseIds.has(r.destinationId);
+
+    if (afferent && dstHas) {
+      const srcEl = env.elementById(r.sourceId);
+      if (srcEl) matchedElements.add(srcEl);
+    }
+    if (efferent && srcHas) {
+      const dstEl = env.elementById(r.destinationId);
+      if (dstEl) matchedElements.add(dstEl);
+    }
+  }
+
+  return els([...matchedElements]);
 }

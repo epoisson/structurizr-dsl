@@ -23,6 +23,7 @@ const fail = (msg) => {
   process.exit(1);
 };
 const step = (msg) => console.log(`\n== ${msg}`);
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 // ---- 1. versions ---------------------------------------------------------------------------------------
 //step("versions");
@@ -59,8 +60,7 @@ console.log(`all ${manifests.length} packages at ${version}`);
 // ---- 2. changelog ----------------------------------------------------------------------------------------
 step("changelog");
 const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8");
-const m = new RegExp(`^## \\[${version.replace(/\./g, "\\.")}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, "m").exec(changelog);
-if (!m) fail(`CHANGELOG.md has no "## [${version}]" section`);
+const m = new RegExp(`^## \\[${escapeRegExp(version)}\\][^\\n]*\\n([\\s\\S]*?)(?=^## \\[|(?![\\s\\S]))`, "m").exec(changelog);if (!m) fail(`CHANGELOG.md has no "## [${version}]" section`);
 const notes = `# structurizr-dsl ${version}\n\n${m[1].trim()}\n`;
 console.log(`found the ${version} section (${notes.split("\n").length} lines)`);
 
