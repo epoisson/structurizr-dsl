@@ -4,3 +4,5 @@ release
 *.vsix
 *.tgz
 package-lock.json
+AGENTS.md
+.agents

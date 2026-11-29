@@ -2,6 +2,14 @@
 
 Format: [Keep a Changelog](https://keepachangelog.com/). Versions: [SemVer](https://semver.org/).
 
+## [0.2.5] 2026-11-29
+- **Documentation**: Added the workspace.dsl for the project to get the C4 diagrams
+- **Fixes**: fixed multiple regex issues: resolved ReDoS vulnerability in expression parser regex patterns. Replaced regex patterns matching uncontrolled Structurizr DSL expressions 
+with safe linear-time matches. Shifting trailing whitespace handling to native string 
+trimming eliminates dangerous polynomial backtracking (Regular Expression Denial of Service). 
+- **Packaging**: created a package for core so the dsl can be re-used externally (@structurizr-dsl/core)
+
+
 ## [0.2.4] 2026-11-23
 - **Version management**: source of truth is in VERSION
 - **Relase script**: now runs on Windows
