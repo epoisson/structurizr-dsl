@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { CONTEXTS, ENUMS, FINDINGS, GLOBAL_DIRECTIVES, OPEN_QUESTIONS } from "../src/grammar/inventory.ts";
 import type { Statement } from "../src/grammar/inventory.ts";
 
-const cell = (t: string): string => t.replace(/\|/g, "\\|").replace(/\n/g, "<br>");
+const cell = (t: string): string => t.replace(/\\/g, "\\\\").replace(/\|/g, "\\|").replace(/\n/g, "<br>");
 const code = (t: string): string => "`" + cell(t) + "`";
 
 function statementTable(rows: Statement[]): string {
